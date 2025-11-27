@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blockchain Energy Tokens Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #ffffff; color: #000; }
+    h1 { text-align: center; }
+    #three-container { width: 100%; height: 300px; }
+    @media (min-width: 600px) { #three-container { height: 400px; } }
+    @media (min-width: 900px) { #three-container { height: 600px; } }
+    #sendButton { display: block; margin: 10px auto; padding: 10px 20px; }
+  </style>
+</head>
+<body>
+  <h1>Energy Token Transfer Demo</h1>
+  <div id="three-container" role="img" aria-label="3D visualization of energy tokens between wallets"></div>
+  <button id="sendButton" aria-label="Transfer Energy Token">Transfer Token</button>
+  <script>
+    let scene = new THREE.Scene();
+    let container = document.getElementById('three-container');
+    let width = container.clientWidth, height = container.clientHeight;
+    let camera = new THREE.PerspectiveCamera(75, width/height, 0.1, 1000);
+    camera.position.set(0, 3, 6);
+    let renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    container.appendChild(renderer.domElement);
+    scene.add(new THREE.AmbientLight(0x404040));
+    let light = new THREE.PointLight(0xffffff, 1);
+    light.position.set(0, 5, 5);
+    scene.add(light);
+    let boxGeo = new THREE.BoxGeometry(1.5, 0.5, 1);
+    let materialA = new THREE.MeshStandardMaterial({ color: 0x4C6EF5 });
+    let materialB = new THREE.MeshStandardMaterial({ color: 0x4CC3D9 });
+    let walletA = new THREE.Mesh(boxGeo, materialA);
+    let walletB = new THREE.Mesh(boxGeo, materialB);
+    walletA.position.set(-2, 0.25, 0);
+    walletB.position.set(2, 0.25, 0);
+    scene.add(walletA, walletB);
+    let tokens = [];
+    let tokenGeo = new THREE.SphereGeometry(0.2, 16, 16);
+    let tokenMat = new THREE.MeshStandardMaterial({ color: 0xffd700 });
+    for (let i = 0; i < 5; i++) {
+      let sphere = new THREE.Mesh(tokenGeo, tokenMat.clone());
+      sphere.position.set(-2, 0.3, -0.8 + i*0.4);
+      sphere.userData.home = 'left';
+      scene.add(sphere);
+      tokens.push(sphere);
+    }
+    document.getElementById('sendButton').addEventListener('click', () => {
+      let token = tokens.find(t => t.userData.home === 'left' && !t.userData.target);
+      if (!token) return;
+      token.userData.target = new THREE.Vector3(2, 0.3, -0.8);
+    });
+    function animate() {
+      requestAnimationFrame(animate);
+      tokens.forEach(t => {
+        if (t.userData.target) {
+          let dir = t.userData.target.clone().sub(t.position).normalize();
+          t.position.addScaledVector(dir, 0.02);
+          if (t.position.distanceTo(t.userData.target) < 0.05) {
+            t.position.copy(t.userData.target);
+            t.userData.home = 'right';
+            delete t.userData.target;
+            t.material.color.set(0xA3EBB1);
+          }
+        }
+      });
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
